@@ -32,7 +32,7 @@ function Zuno({ mood = 'idle', compact = false, onClick }) {
     <motion.button
       type="button"
       onClick={onClick}
-      aria-label="Talk to ZUNO"
+      aria-label="Open ZUNO message"
       className={`zuno-wrap ${compact ? 'zuno-compact' : ''} mood-${mood}`}
       animate={mood === 'sleeping' ? { y: [0, 2, 0] } : mood === 'excited' ? { y: [0, -7, 0] } : { y: [0, -3, 0] }}
       transition={{ duration: mood === 'sleeping' ? 3.8 : 2.6, repeat: Infinity, ease: 'easeInOut' }}
@@ -410,6 +410,13 @@ export default function Home() {
   const [profile, setProfile] = useState(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { return null; }
   });
+  const [setupComplete, setSetupComplete] = useState(() => localStorage.getItem('nexora-setup-complete') === 'true');
+  const [chapterStatus, setChapterStatus] = useState(null);
+  const [streakChallenge, setStreakChallenge] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('nexora-streak') || 'null'); } catch { return null; }
+  });
+  const [nexBits, setNexBits] = useState(() => Number(localStorage.getItem('nexora-nexbits') || 0));
+  const [focusSessions, setFocusSessions] = useState(0);
   const [activeTab, setActiveTab] = useState('Overview');
   const [mood, setMood] = useState('idle');
   const [bubble, setBubble] = useState('Your day, your pace. Let’s make it count.');
@@ -422,21 +429,11 @@ export default function Home() {
   const [running, setRunning] = useState(false);
   const [sessionStarted, setSessionStarted] = useState(false);
   const [quoteShown, setQuoteShown] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [showZunoPanel, setShowZunoPanel] = useState(false);
   const [toast, setToast] = useState('');
   const [focusLength, setFocusLength] = useState(25);
   const [activeQuote, setActiveQuote] = useState(QUOTE);
   const remaining = useMemo(() => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`, [seconds]);
-
-  const say = (text) => {
-    if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.88;
-    utterance.pitch = 1.08;
-    window.speechSynthesis.speak(utterance);
-  };
 
   useEffect(() => {
     if (!running) return undefined;
@@ -449,15 +446,21 @@ export default function Home() {
       setQuoteShown(true);
       setMood('reassuring');
       setBubble(`A little reminder: ${activeQuote.text} — ${activeQuote.reference}`);
-      say(`${activeQuote.text} ${activeQuote.reference}`);
     }
     if (seconds === 0 && sessionStarted) {
       setRunning(false);
       setSessionStarted(false);
       setMood('excited');
       setBubble('You completed your focus session. Take a well-earned break!');
-      setToast('Focus session completed · +10 demo NexBits');
-      say('Focus session completed. Well done!');
+      setFocusSessions((value) => value + 1);
+      setNexBits((value) => {
+        const nextValue = value + 10;
+        localStorage.setItem('nexora-nexbits', String(nextValue));
+        return nextValue;
+      });
+      setToast('Focus session completed · +10 demo NB');
+      setMood('happy');
+      setBubble('Focus session complete. Take a proper break before the next one.');
     }
   }, [seconds, running, quoteShown, sessionStarted]);
 
@@ -467,16 +470,24 @@ export default function Home() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  useEffect(() => () => {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  }, []);
-
   const completeOnboarding = (data) => {
     const clean = { ...data, name: data.name.trim() };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
     setProfile(clean);
-    setMood('welcoming');
-    setBubble(`Welcome to NEXORA, ${clean.name}! I'm ZUNO. Let's organise your day.`);
+  };
+
+  const completeFirstRunSetup = (data) => {
+    localStorage.setItem('nexora-chapters', JSON.stringify(data.chapterStatus));
+    localStorage.setItem(PRAYER_KEY, JSON.stringify(data.prayers));
+    localStorage.setItem('nexora-streak', JSON.stringify(data.streak));
+    localStorage.setItem('nexora-setup-complete', 'true');
+    setChapterStatus(data.chapterStatus);
+    setPrayers(data.prayers);
+    setTasks(data.tasks);
+    setStreakChallenge(data.streak);
+    setSetupComplete(true);
+    setMood('excited');
+    setBubble(`Your plan is ready, ${profile.name}. Let's take it one day at a time.`);
   };
 
   const startFocus = () => {
@@ -528,6 +539,7 @@ export default function Home() {
   };
 
   if (!profile) return <Onboarding onComplete={completeOnboarding} />;
+  if (!setupComplete) return <FirstRunSetup profile={profile} onComplete={completeFirstRunSetup} />;
 
   const tabs = ['Overview', 'Timetable', 'Focus', 'Progress'];
   const completed = tasks.filter((task) => task.done).length;
@@ -573,16 +585,16 @@ export default function Home() {
               <section className="grid gap-5 lg:grid-cols-[1.1fr_.9fr]">
                 <div className="glass-panel rounded-[1.7rem] p-5 sm:p-6">
                   <div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-bold tracking-widest text-cyan-200">UP NEXT</p><h2 className="mt-1 text-xl font-bold text-white">Your daily flow</h2></div><button onClick={() => setActiveTab('Timetable')} className="text-xs font-semibold text-cyan-200 hover:text-white">Full timetable <ApperIcon name="ArrowUpRight" size={13} className="ml-1 inline" /></button></div>
-                  <div className="space-y-3">{tasks.slice(0, 3).map((task, index) => <div key={task.title} className="flex items-center gap-3 rounded-2xl border border-white/[.06] bg-white/[.025] p-3"><span className="w-12 text-xs font-bold tabular-nums text-cyan-200">{task.time}</span><span className={`flex size-9 items-center justify-center rounded-xl ${task.type === 'break' ? 'bg-violet-300/10 text-violet-200' : 'bg-cyan-300/10 text-cyan-200'}`}><ApperIcon name={task.type === 'break' ? 'Coffee' : 'BookOpen'} size={17} /></span><div className="min-w-0 flex-1"><p className={`text-sm font-semibold ${task.done ? 'text-slate-500 line-through' : 'text-white'}`}>{task.title}</p><p className="text-xs text-slate-400">{task.detail}</p></div><button onClick={() => toggleTask(index)} aria-label={task.done ? 'Mark task incomplete' : 'Complete task'} className={`flex size-8 items-center justify-center rounded-full border ${task.done ? 'border-emerald-300/40 bg-emerald-300/10 text-emerald-200' : 'border-white/15 text-slate-500 hover:border-cyan-200 hover:text-cyan-100'}`}><ApperIcon name="Check" size={15} /></button></div>)}</div>
+                  <div className="space-y-3">{tasks.slice(0, 3).map((task, index) => <div key={task.title} className="flex items-center gap-3 rounded-2xl border border-white/[.06] bg-white/[.025] p-3"><span className="w-12 text-xs font-bold tabular-nums text-cyan-200">{task.time}</span><span className={`flex size-9 items-center justify-center rounded-xl ${task.type === 'break' ? 'bg-violet-300/10 text-violet-200' : task.type === 'prayer' ? 'bg-emerald-300/10 text-emerald-200' : 'bg-cyan-300/10 text-cyan-200'}`}><ApperIcon name={task.type === 'break' ? 'Coffee' : task.type === 'prayer' ? 'MoonStar' : 'BookOpen'} size={17} /></span><div className="min-w-0 flex-1"><p className={`text-sm font-semibold ${task.done ? 'text-slate-500 line-through' : 'text-white'}`}>{task.title}</p><p className="text-xs text-slate-400">{task.detail}</p></div><button onClick={() => toggleTask(index)} aria-label={task.done ? 'Mark task incomplete' : 'Complete task'} className={`flex size-8 items-center justify-center rounded-full border ${task.done ? 'border-emerald-300/40 bg-emerald-300/10 text-emerald-200' : 'border-white/15 text-slate-500 hover:border-cyan-200 hover:text-cyan-100'}`}><ApperIcon name="Check" size={15} /></button></div>)}</div>
                 </div>
                 <div className="glass-panel rounded-[1.7rem] p-5 sm:p-6">
                   <div className="mb-4 flex items-center justify-between"><div><p className="text-xs font-bold tracking-widest text-cyan-200">SALAH & ROUTINE</p><h2 className="mt-1 text-xl font-bold text-white">Prayer times</h2></div><span className="rounded-full bg-cyan-300/10 px-3 py-1 text-[10px] font-semibold text-cyan-100">{prayers ? 'Manual schedule' : 'Not set'}</span></div>
-                  {prayers ? <div className="grid grid-cols-2 gap-2">{prayerNames.map((name) => <div key={name} className="rounded-xl border border-white/[.06] bg-white/[.025] p-3"><p className="text-xs text-slate-400">{name}</p><p className="mt-1 text-lg font-bold text-white tabular-nums">{prayers[name]}</p></div>)}</div> : <div className="rounded-2xl border border-dashed border-cyan-200/20 bg-cyan-200/[.035] p-5"><ApperIcon name="MoonStar" size={24} className="text-cyan-200" /><p className="mt-3 text-sm font-semibold text-white">Add your local prayer times</p><p className="mt-1 text-xs leading-5 text-slate-400">Set them manually for this prototype. Automatic calculation comes later.</p><Button onClick={() => setShowPrayerSetup(true)} variant="outline" className="mt-4 rounded-xl border-cyan-200/25 bg-cyan-200/5 text-cyan-100 hover:bg-cyan-200/10">Set prayer times</Button></div>}
+                  {prayers && prayerNames.some((name) => prayers[name]) ? <div className="grid grid-cols-2 gap-2">{prayerNames.map((name) => <div key={name} className="rounded-xl border border-white/[.06] bg-white/[.025] p-3"><p className="text-xs text-slate-400">{name}</p><p className="mt-1 text-lg font-bold text-white tabular-nums">{prayers[name]}</p></div>)}</div> : <div className="rounded-2xl border border-dashed border-cyan-200/20 bg-cyan-200/[.035] p-5"><ApperIcon name="MoonStar" size={24} className="text-cyan-200" /><p className="mt-3 text-sm font-semibold text-white">Add your local prayer times</p><p className="mt-1 text-xs leading-5 text-slate-400">Set them manually for this prototype. Automatic calculation comes later.</p><Button onClick={() => setShowPrayerSetup(true)} variant="outline" className="mt-4 rounded-xl border-cyan-200/25 bg-cyan-200/5 text-cyan-100 hover:bg-cyan-200/10">Set prayer times</Button></div>}
                 </div>
               </section>
 
               <section className="glass-panel flex flex-col gap-4 rounded-[1.7rem] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                <div className="flex items-center gap-4"><div className="flex size-12 items-center justify-center rounded-2xl bg-cyan-300/10 text-cyan-200"><ApperIcon name="BookOpenCheck" size={23} /></div><div><p className="text-xs font-bold tracking-widest text-cyan-200">A REMINDER FOR TODAY</p><p className="mt-1 font-semibold text-white">“{QUOTE.text}”</p><p className="mt-1 text-xs text-slate-400">{QUOTE.reference} · Translation</p></div></div><Button onClick={() => { setBubble(`${QUOTE.text} — ${QUOTE.reference}`); setMood('reassuring'); say(`${QUOTE.text} ${QUOTE.reference}`); }} variant="outline" className="rounded-xl border-white/15 bg-white/[.04] text-white hover:bg-white/10"><ApperIcon name="Volume2" size={16} className="mr-2" /> ZUNO read it</Button>
+                <div className="flex items-center gap-4"><div className="flex size-12 items-center justify-center rounded-2xl bg-cyan-300/10 text-cyan-200"><ApperIcon name="BookOpenCheck" size={23} /></div><div><p className="text-xs font-bold tracking-widest text-cyan-200">A REMINDER FOR TODAY</p><p className="mt-1 font-semibold text-white">“{QUOTE.text}”</p><p className="mt-1 text-xs text-slate-400">{QUOTE.reference} · Translation</p></div></div><span className="rounded-full border border-cyan-200/15 px-3 py-2 text-xs text-cyan-100">Text reminder</span>
               </section>
             </motion.div>
           )}
@@ -605,8 +617,8 @@ export default function Home() {
                 <p className="relative mt-2 text-xs font-semibold tracking-[.2em] text-slate-400">{running ? 'ZUNO IS NAPPING · YOU ARE FOCUSING' : 'READY WHEN YOU ARE'}</p>
                 {!sessionStarted && <div className="relative mt-5 flex justify-center gap-2">{[25, 40, 50].map((length) => <button key={length} onClick={() => { setFocusLength(length); setSeconds(length * 60); }} className={`rounded-full border px-4 py-2 text-xs font-semibold ${focusLength === length ? 'border-cyan-200 bg-cyan-200/15 text-cyan-100' : 'border-white/10 text-slate-400'}`}>{length} min</button>)}</div>}
                 <div className="relative mt-6 flex flex-wrap justify-center gap-3">{!running ? <Button onClick={startFocus} className="rounded-xl bg-cyan-300 px-7 font-bold text-slate-950 hover:bg-cyan-200"><ApperIcon name="Play" size={16} className="mr-2" /> {sessionStarted ? 'Resume' : 'Start focus'}</Button> : <Button onClick={pauseFocus} variant="outline" className="rounded-xl border-white/20 bg-white/[.05] px-7 text-white hover:bg-white/10"><ApperIcon name="Pause" size={16} className="mr-2" /> Pause</Button>}{sessionStarted && <Button onClick={quitFocus} variant="outline" className="rounded-xl border-rose-300/30 bg-rose-300/5 text-rose-100 hover:bg-rose-300/10"><ApperIcon name="Square" size={15} className="mr-2" /> End session</Button>}</div>
-                <label className="relative mt-5 inline-flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" checked={voiceEnabled} onChange={(event) => setVoiceEnabled(event.target.checked)} className="accent-cyan-300" /> Let ZUNO speak reminders</label>
-                {quoteShown && <div className="relative mt-6 rounded-2xl border border-cyan-200/20 bg-cyan-200/[.06] p-4 text-left"><p className="text-xs font-bold tracking-widest text-cyan-200">A MOMENT OF REMEMBRANCE</p><p className="mt-2 text-base font-semibold text-white">“{activeQuote.text}”</p><p className="mt-1 text-xs text-slate-400">{activeQuote.reference}</p><button onClick={() => say(`${activeQuote.text} ${activeQuote.reference}`)} className="mt-3 text-xs font-semibold text-cyan-200"><ApperIcon name="Volume2" size={14} className="mr-1 inline" /> Replay reminder</button></div>}
+                
+                {quoteShown && <div className="relative mt-6 rounded-2xl border border-cyan-200/20 bg-cyan-200/[.06] p-4 text-left"><p className="text-xs font-bold tracking-widest text-cyan-200">A MOMENT OF REMEMBRANCE</p><p className="mt-2 text-base font-semibold text-white">“{activeQuote.text}”</p><p className="mt-1 text-xs text-slate-400">{activeQuote.reference}</p></div>}
               </div>
               <p className="text-center text-xs text-slate-500">This web prototype cannot block other installed Android apps. Native app-blocking requires a later Android implementation.</p>
             </motion.div>
@@ -615,15 +627,16 @@ export default function Home() {
           {activeTab === 'Progress' && (
             <motion.div key="progress" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-5">
               <div><p className="text-xs font-bold tracking-[.2em] text-cyan-200">SMALL STEPS ADD UP</p><h1 className="mt-2 text-3xl font-black text-white">Your progress</h1><p className="mt-2 text-sm text-slate-400">Sample metrics for the prototype, not real historical records.</p></div>
-              <div className="grid gap-4 sm:grid-cols-3"><Metric label="Tasks completed" value={`${completed}/${tasks.length}`} icon="CheckCircle2" /><Metric label="Focus sessions" value="0" icon="Timer" /><Metric label="NexBits" value="120 NB" icon="Sparkles" /></div>
-              <div className="glass-panel rounded-[1.7rem] p-6"><h2 className="text-lg font-bold text-white">Today's consistency</h2><div className="mt-5 h-3 overflow-hidden rounded-full bg-white/10"><motion.div initial={{ width: 0 }} animate={{ width: `${taskPercent}%` }} className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-400" /></div><p className="mt-3 text-sm text-slate-400">{taskPercent}% of the sample plan completed.</p></div>
+              <div className="grid gap-4 sm:grid-cols-3"><Metric label="Tasks completed" value={`${completed}/${tasks.length}`} icon="CheckCircle2" /><Metric label="Focus sessions" value={String(focusSessions)} icon="Timer" /><Metric label="NexBits" value={`${nexBits} NB`} icon="Sparkles" /></div>
+              <div className="glass-panel rounded-[1.7rem] p-6"><h2 className="text-lg font-bold text-white">Today's consistency</h2><div className="mt-5 h-3 overflow-hidden rounded-full bg-white/10"><motion.div initial={{ width: 0 }} animate={{ width: `${taskPercent}%` }} className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-400" /></div><p className="mt-3 text-sm text-slate-400">{taskPercent}% of today's plan completed.</p></div>
+              {streakChallenge && <div className="glass-panel rounded-[1.7rem] p-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold tracking-widest text-cyan-200">YOUR STREAK CHALLENGE</p><h2 className="mt-2 text-xl font-bold text-white">Study promise until {streakChallenge.targetDate}</h2><p className="mt-1 text-sm text-slate-400">Daily target: {streakChallenge.dailyMinutes} minutes · Reward: {streakChallenge.rewardNB} NB per completed day</p></div><div className="rounded-2xl bg-cyan-200/10 px-4 py-3 text-center"><p className="text-2xl font-black text-cyan-100">{streakChallenge.currentDays || 0}</p><p className="text-[10px] text-slate-400">day streak</p></div></div><p className="mt-4 text-xs text-slate-400">Streak tracking is a prototype preview. Rewards are demo-only and are not connected to a secure wallet.</p></div>}
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
       <div className="fixed bottom-4 right-4 z-30 flex items-end gap-2 sm:bottom-6 sm:right-7">
-        <AnimatePresence>{showZunoPanel && <motion.div initial={{ opacity: 0, scale: .9, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .9 }} className="glass-panel mb-2 max-w-[230px] rounded-2xl p-4 shadow-2xl"><p className="text-xs font-bold text-cyan-200">ZUNO</p><p className="mt-1 text-sm text-white">{bubble}</p><button onClick={() => say(bubble)} className="mt-3 text-xs text-cyan-200"><ApperIcon name="Volume2" size={13} className="mr-1 inline" /> Speak</button></motion.div>}</AnimatePresence>
+        <AnimatePresence>{showZunoPanel && <motion.div initial={{ opacity: 0, scale: .9, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .9 }} className="glass-panel mb-2 max-w-[230px] rounded-2xl p-4 shadow-2xl"><p className="text-xs font-bold text-cyan-200">ZUNO</p><p className="mt-1 text-sm text-white">{bubble}</p></motion.div>}</AnimatePresence>
         <div className="relative"><Zuno mood={mood} compact onClick={handleZunoClick} /><span className="absolute -right-1 bottom-1 size-3 rounded-full border-2 border-[#081625] bg-emerald-400" /></div>
       </div>
 
