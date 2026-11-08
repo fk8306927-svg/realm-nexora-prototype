@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import '@/styles/nexora.css';
 import { AnimatePresence, motion } from 'framer-motion';
 import ApperIcon from '@/components/ApperIcon';
 import { Button } from '@/components/ui/button';
