@@ -94,90 +94,25 @@ function buildTimetable(chapters, hours, start, prayers) {
 }
 
 function Zuno({ mood = 'idle', compact = false, onClick }) {
-  const sleeping = mood === 'sleeping';
-  const sad = mood === 'sad';
-  const wink = mood === 'welcoming' || mood === 'excited' || mood === 'happy';
   return (
     <motion.button
       type="button"
       onClick={onClick}
       aria-label="Open ZUNO message"
       className={'zuno-wrap ' + (compact ? 'zuno-compact ' : '') + 'mood-' + mood}
-      animate={sleeping ? { y: [0, 2, 0], rotate: [0, 1, 0] } : mood === 'excited' ? { y: [0, -8, 0], rotate: [0, -2, 2, 0] } : { y: [0, -4, 0] }}
-      transition={{ duration: sleeping ? 4 : 2.5, repeat: Infinity, ease: 'easeInOut' }}
+      animate={mood === 'sleeping' ? { y: [0, 2, 0] } : mood === 'excited' ? { y: [0, -6, 0] } : { y: [0, -3, 0] }}
+      transition={{ duration: mood === 'sleeping' ? 4 : 2.8, repeat: Infinity, ease: 'easeInOut' }}
     >
-      <span className="zuno-aura" />
-      <svg viewBox="0 0 240 220" className="zuno-art zuno-new-art" role="img" aria-label={'ZUNO is ' + mood}>
-        <defs>
-          <radialGradient id="zunoFur" cx="42%" cy="30%" r="72%">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="72%" stopColor="#F0F5FF" />
-            <stop offset="100%" stopColor="#C9DDF4" />
-          </radialGradient>
-          <linearGradient id="zunoScarf" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#193F70" />
-            <stop offset="100%" stopColor="#071B39" />
-          </linearGradient>
-          <radialGradient id="zunoEye" cx="35%" cy="25%" r="75%">
-            <stop offset="0%" stopColor="#83F4FF" />
-            <stop offset="45%" stopColor="#168EFF" />
-            <stop offset="100%" stopColor="#071A65" />
-          </radialGradient>
-          <filter id="zunoGlow"><feGaussianBlur stdDeviation="4" /></filter>
-        </defs>
-        <ellipse cx="120" cy="205" rx="76" ry="8" fill="#43DDF8" opacity=".24" />
-        <path d="M168 166 C210 142 222 166 218 185 C213 207 185 210 166 192 C151 181 151 171 168 166Z" fill="url(#zunoFur)" stroke="#C9DDF4" strokeWidth="2" />
-        <path d="M180 179 Q196 168 207 181 Q193 180 185 194" fill="none" stroke="#8BE9F5" strokeWidth="4" strokeLinecap="round" />
-        <path d="M53 81 L38 26 Q36 15 48 22 L86 61Z" fill="url(#zunoFur)" stroke="#C7D9F0" strokeWidth="2.5" />
-        <path d="M187 81 L204 26 Q207 15 194 22 L155 61Z" fill="url(#zunoFur)" stroke="#C7D9F0" strokeWidth="2.5" />
-        <path d="M50 66 L46 36 L73 61Z" fill="#8BDCF6" opacity=".78" />
-        <path d="M190 66 L198 36 L169 61Z" fill="#8BDCF6" opacity=".78" />
-        <path d="M56 61 Q61 28 105 27 Q149 15 184 52 Q202 75 190 127 Q185 167 121 176 Q58 168 47 126 Q39 88 56 61Z" fill="url(#zunoFur)" stroke="#D4E3F5" strokeWidth="2.5" />
-        <path d="M68 49 Q72 17 117 16 Q165 12 181 45 L172 57 Q124 44 78 59Z" fill="#F4F0E8" stroke="#D7D2CA" strokeWidth="2" />
-        <path d="M70 42 Q119 26 178 43" fill="none" stroke="#9B8B78" strokeWidth="3" strokeDasharray="5 5" />
-        <path d="M76 31 Q120 18 169 32" fill="none" stroke="#B3A18B" strokeWidth="2" />
-        <path d="M83 24 L91 41 L99 22 M112 18 L120 37 L128 17 M143 21 L150 39 L158 25" fill="none" stroke="#A99783" strokeWidth="2" opacity=".8" />
-        {sleeping ? (
-          <g fill="none" stroke="#20365D" strokeWidth="4" strokeLinecap="round">
-            <path d="M72 105 Q84 115 96 105" />
-            <path d="M144 105 Q156 115 168 105" />
-          </g>
-        ) : (
-          <g>
-            <ellipse cx="85" cy="101" rx="17" ry="23" fill="#061A4B" />
-            <ellipse cx="85" cy="101" rx="14" ry="20" fill="url(#zunoEye)" />
-            <ellipse cx="151" cy="101" rx="17" ry="23" fill="#061A4B" />
-            <ellipse cx="151" cy="101" rx="14" ry="20" fill="url(#zunoEye)" />
-            <ellipse cx="79" cy="92" rx="6" ry="8" fill="#FFFFFF" />
-            <ellipse cx="145" cy="92" rx="6" ry="8" fill="#FFFFFF" />
-            <circle cx="91" cy="111" r="3" fill="#BDFBFF" />
-            <circle cx="157" cy="111" r="3" fill="#BDFBFF" />
-            {wink && <path d="M139 101 Q151 91 164 100" stroke="#20365D" strokeWidth="5" strokeLinecap="round" />}
-          </g>
-        )}
-        <path d="M112 127 Q120 121 128 127 Q120 136 112 127Z" fill="#83AFC8" />
-        {sad ? (
-          <path d="M104 150 Q120 137 136 150" fill="none" stroke="#52677F" strokeWidth="4" strokeLinecap="round" />
-        ) : (
-          <path d={sleeping ? "M108 146 Q120 153 132 146" : "M105 142 Q120 163 137 142"} fill={sleeping ? "none" : "#9D526C"} stroke="#263B5D" strokeWidth="3" strokeLinecap="round" />
-        )}
-        {sad && <path d="M72 118 Q65 133 74 138 Q83 132 72 118Z" fill="#64DDF8" />}
-        <path d="M61 139 Q120 168 179 139 L174 166 Q120 193 66 166Z" fill="url(#zunoScarf)" stroke="#285A87" strokeWidth="2" />
-        <path d="M119 151 C106 164 111 181 124 182 C137 183 144 167 131 154 C132 165 123 169 119 151Z" fill="#F5C56D" />
-        <path d="M145 158 L174 190 L183 164 L168 147Z" fill="#12345D" stroke="#285A87" strokeWidth="2" />
-        <path d="M72 166 Q64 186 80 196 Q96 202 108 189 L105 171Z" fill="url(#zunoFur)" stroke="#D1E1F4" strokeWidth="2" />
-        <path d="M130 174 Q127 194 145 199 Q163 200 169 184 L158 169Z" fill="url(#zunoFur)" stroke="#D1E1F4" strokeWidth="2" />
-        <path d="M48 79 Q25 89 29 110 M192 77 Q215 86 211 107" fill="none" stroke="#45DFFF" strokeWidth="2.5" opacity=".8" />
-        <circle cx="27" cy="72" r="3" fill="#8CF5FF" />
-        <circle cx="212" cy="62" r="3" fill="#8CF5FF" />
-        <path d="M27 55 L30 64 L39 67 L30 70 L27 79 L24 70 L15 67 L24 64Z" fill="#B5F8FF" />
-        <path d="M207 119 L210 126 L217 129 L210 132 L207 139 L204 132 L197 129 L204 126Z" fill="#B5F8FF" opacity=".8" />
-      </svg>
-      {sleeping && <span className="zuno-zzz">Z z z</span>}
+      <img
+        src="https://d2ol7oe51mr4n9.cloudfront.net/user_3G03aXklsisIQBrOprFKBCH4tcd/a5543983-0dcd-41fa-90a6-9a5e74dbdb69.jpg"
+        alt="ZUNO, the fluffy white fox-cat companion wearing an embroidered prayer cap and navy crescent scarf"
+        className="zuno-reference-image"
+        draggable="false"
+      />
+      {mood === 'sleeping' && <span className="zuno-zzz">Z z z</span>}
     </motion.button>
   );
 }
-
 function Choice({ selected, onClick, children }) {
   return (
     <button
