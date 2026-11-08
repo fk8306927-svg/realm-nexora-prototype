@@ -449,7 +449,12 @@ export default function Home() {
   const [nexBits, setNexBits] = useState(() => Number(localStorage.getItem(NB_KEY) || 0));
   const [showPrayerSetup, setShowPrayerSetup] = useState(false);
   const [showZunoPanel, setShowZunoPanel] = useState(false);
-  const [tasks, setTasks] = useState(initialTasks);
+  const [tasks, setTasks] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('nexora-user-timetable') || 'null') || initialTasks; } catch { return initialTasks; }
+  });
+  const [showTaskEditor, setShowTaskEditor] = useState(false);
+  const [editingTaskIndex, setEditingTaskIndex] = useState(null);
+  const [draftTask, setDraftTask] = useState({ time: '16:00', title: '', detail: 'Study · 45 min', type: 'study' });
   const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [sessionStarted, setSessionStarted] = useState(false);
@@ -579,8 +584,50 @@ export default function Home() {
     setToast('Prayer times saved on this device.');
   };
 
+  const persistTasks = (nextTasks) => {
+    const ordered = [...nextTasks].sort((a, b) => a.time.localeCompare(b.time));
+    setTasks(ordered);
+    localStorage.setItem('nexora-user-timetable', JSON.stringify(ordered));
+  };
+
   const toggleTask = (index) => {
-    setTasks((old) => old.map((task, current) => current === index ? { ...task, done: !task.done } : task));
+    setTasks((old) => {
+      const next = old.map((task, current) => current === index ? { ...task, done: !task.done } : task);
+      localStorage.setItem('nexora-user-timetable', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const openTaskEditor = (task = null, index = null) => {
+    setEditingTaskIndex(index);
+    setDraftTask(task ? { ...task } : { time: '16:00', title: '', detail: 'Study · 45 min', type: 'study', done: false });
+    setShowTaskEditor(true);
+  };
+
+  const saveTask = () => {
+    if (!draftTask.title.trim() || !draftTask.time) return;
+    const next = [...tasks];
+    const cleanTask = { ...draftTask, title: draftTask.title.trim(), done: draftTask.done || false };
+    if (editingTaskIndex === null) next.push(cleanTask);
+    else next[editingTaskIndex] = cleanTask;
+    persistTasks(next);
+    setShowTaskEditor(false);
+    setToast(editingTaskIndex === null ? 'Added to your timetable.' : 'Timetable activity updated.');
+  };
+
+  const deleteTask = (index) => {
+    persistTasks(tasks.filter((_, current) => current !== index));
+    setToast('Activity removed from your timetable.');
+  };
+
+  const askZunoForSuggestion = () => {
+    const pending = Object.entries(chapters || {}).flatMap(([subject, items]) => Object.entries(items).filter(([, status]) => status !== 'Completed').map(([chapter]) => ({ subject, chapter })));
+    const pick = pending[0];
+    setDraftTask({ time: '16:00', title: pick ? pick.subject + ': ' + pick.chapter : 'Revision session', detail: 'ZUNO suggestion · 45 min', type: 'study', done: false });
+    setEditingTaskIndex(null);
+    setShowTaskEditor(true);
+    setBubble(pick ? 'I found an unfinished chapter. Want to place it in your timetable?' : 'Your chapters look complete. I suggest a revision block.');
+    setMood('curious');
   };
 
   const handleZunoClick = () => {
@@ -701,19 +748,23 @@ export default function Home() {
 
           {activeTab === 'Timetable' && (
             <motion.div key="timetable" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-5">
-              <div><p className="text-xs font-bold tracking-[.2em] text-cyan-200">ONE CONNECTED ROUTINE</p><h1 className="mt-2 text-3xl font-black text-white">Your timetable</h1><p className="mt-2 text-sm text-slate-400">Your suggested study blocks and manually entered prayer times.</p></div>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div><p className="text-xs font-bold tracking-[.2em] text-cyan-200">YOUR ROUTINE, YOUR RULES</p><h1 className="mt-2 text-3xl font-black text-white">Build your timetable</h1><p className="mt-2 text-sm text-slate-400">You decide what goes into your day. ZUNO can suggest study blocks, but never changes your plan without approval.</p></div>
+                <div className="flex flex-wrap gap-2"><Button onClick={askZunoForSuggestion} variant="outline" className="rounded-xl border-cyan-200/25 text-cyan-100"><ApperIcon name="Sparkles" size={15} className="mr-2" /> Ask ZUNO</Button><Button onClick={() => openTaskEditor()} className="rounded-xl bg-cyan-300 font-bold text-slate-950 hover:bg-cyan-200"><ApperIcon name="Plus" size={16} className="mr-2" /> Add activity</Button></div>
+              </div>
               <div className="glass-panel rounded-[1.7rem] p-5 sm:p-7">
-                <div className="space-y-3">
+                {tasks.length ? <div className="space-y-3">
                   {tasks.map((task, index) => (
-                    <div key={task.time + '-' + task.title} className="flex items-center gap-3 rounded-2xl border border-white/[.06] bg-white/[.025] p-4">
-                      <div className="w-14 text-sm font-bold tabular-nums text-cyan-200">{task.time}</div>
-                      <div className="h-10 w-px bg-cyan-200/20" />
+                    <div key={task.time + '-' + task.title + '-' + index} className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[.06] bg-white/[.025] p-4">
+                      <div className="w-14 text-sm font-bold tabular-nums text-cyan-200">{task.time}</div><div className="h-10 w-px bg-cyan-200/20" />
                       <div className="min-w-0 flex-1"><p className={'font-semibold ' + (task.done ? 'text-slate-500 line-through' : 'text-white')}>{task.title}</p><p className="mt-1 text-xs text-slate-400">{task.detail}</p></div>
                       {task.type !== 'prayer' && <button onClick={() => toggleTask(index)} className={'rounded-full border px-3 py-2 text-xs ' + (task.done ? 'border-emerald-300/30 text-emerald-200' : 'border-white/10 text-slate-300 hover:border-cyan-200')}>{task.done ? 'Completed' : 'Mark done'}</button>}
+                      <button onClick={() => openTaskEditor(task, index)} aria-label="Edit activity" className="rounded-lg border border-white/10 p-2 text-slate-300 hover:text-cyan-100"><ApperIcon name="Pencil" size={15} /></button>
+                      {task.type !== 'prayer' && <button onClick={() => deleteTask(index)} aria-label="Delete activity" className="rounded-lg border border-rose-300/15 p-2 text-rose-200/80 hover:bg-rose-300/10"><ApperIcon name="Trash2" size={15} /></button>}
                     </div>
                   ))}
-                </div>
-                <p className="mt-5 text-xs text-slate-500">You can update prayer times from the top-right button. Editing full study blocks and recurring schedules will be a later feature.</p>
+                </div> : <p className="py-8 text-center text-sm text-slate-400">Your timetable is empty. Add an activity or ask ZUNO for a suggestion.</p>}
+                <p className="mt-5 text-xs text-slate-500">Changes are saved in this browser on this device. Prayer times are managed separately and are not deleted from here.</p>
               </div>
             </motion.div>
           )}
@@ -783,6 +834,7 @@ export default function Home() {
 
       <AnimatePresence>{toast && <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-xl border border-cyan-200/20 bg-[#10263B] px-5 py-3 text-sm text-cyan-50 shadow-2xl">{toast}</motion.div>}</AnimatePresence>
       {showPrayerSetup && <PrayerSetup initial={prayers} onSave={savePrayerTimes} onClose={() => setShowPrayerSetup(false)} />}
+      {showTaskEditor && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"><div className="glass-panel w-full max-w-lg rounded-3xl p-6"><div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-bold tracking-widest text-cyan-200">YOUR SCHEDULE</p><h3 className="mt-1 text-xl font-bold text-white">{editingTaskIndex === null ? 'Add an activity' : 'Edit activity'}</h3></div><button onClick={() => setShowTaskEditor(false)} aria-label="Close editor"><ApperIcon name="X" /></button></div><div className="grid gap-3 sm:grid-cols-2"><label className="text-sm text-slate-300">Time<input type="time" value={draftTask.time} onChange={(event) => setDraftTask((old) => ({ ...old, time: event.target.value }))} className="nexora-input mt-1" /></label><label className="text-sm text-slate-300">Activity type<select value={draftTask.type} onChange={(event) => setDraftTask((old) => ({ ...old, type: event.target.value }))} className="nexora-input mt-1"><option value="study">Study</option><option value="break">Break</option><option value="school">School / Coaching</option><option value="meal">Meal</option><option value="rest">Rest</option><option value="other">Other</option></select></label></div><label className="mt-3 block text-sm text-slate-300">Activity name<input value={draftTask.title} onChange={(event) => setDraftTask((old) => ({ ...old, title: event.target.value }))} placeholder="e.g. Physics numericals" maxLength={70} className="nexora-input mt-1" /></label><label className="mt-3 block text-sm text-slate-300">Notes / duration<input value={draftTask.detail} onChange={(event) => setDraftTask((old) => ({ ...old, detail: event.target.value }))} placeholder="e.g. 45 minutes" maxLength={90} className="nexora-input mt-1" /></label><div className="mt-5 flex justify-end gap-2"><Button onClick={() => setShowTaskEditor(false)} variant="outline" className="rounded-xl border-white/15 text-slate-200">Cancel</Button><Button onClick={saveTask} disabled={!draftTask.title.trim()} className="rounded-xl bg-cyan-300 font-bold text-slate-950 hover:bg-cyan-200">Save activity</Button></div></div></div>}
       <footer className="relative z-10 border-t border-white/[.06] px-4 py-5 text-center text-[11px] text-slate-500">NEXORA prototype · Sample data · Your progress stays on this device</footer>
     </div>
   );
