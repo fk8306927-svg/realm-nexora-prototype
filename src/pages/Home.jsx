@@ -458,11 +458,38 @@ export default function Home() {
         localStorage.setItem('nexora-nexbits', String(nextValue));
         return nextValue;
       });
-      setToast('Focus session completed · +10 demo NB');
+      const today = new Date().toISOString().slice(0, 10);
+      if (streakChallenge) {
+        const minutesAlreadyLogged = streakChallenge.lastCompletedDate === today ? streakChallenge.completedMinutesToday : 0;
+        const completedMinutesToday = minutesAlreadyLogged + focusLength;
+        const goalReached = completedMinutesToday >= streakChallenge.dailyMinutes && streakChallenge.lastRewardDate !== today;
+        const updatedChallenge = {
+          ...streakChallenge,
+          completedMinutesToday,
+          currentDays: goalReached ? (streakChallenge.currentDays || 0) + 1 : (streakChallenge.currentDays || 0),
+          bestDays: goalReached ? Math.max(streakChallenge.bestDays || 0, (streakChallenge.currentDays || 0) + 1) : (streakChallenge.bestDays || 0),
+          lastCompletedDate: today,
+          lastRewardDate: goalReached ? today : streakChallenge.lastRewardDate
+        };
+        setStreakChallenge(updatedChallenge);
+        localStorage.setItem('nexora-streak', JSON.stringify(updatedChallenge));
+        if (goalReached) {
+          setNexBits((value) => {
+            const nextValue = value + streakChallenge.rewardNB;
+            localStorage.setItem('nexora-nexbits', String(nextValue));
+            return nextValue;
+          });
+          setToast(`Daily study target reached · +${streakChallenge.rewardNB} NB streak reward`);
+        } else {
+          setToast('Focus session completed · +10 demo NB');
+        }
+      } else {
+        setToast('Focus session completed · +10 demo NB');
+      }
       setMood('happy');
       setBubble('Focus session complete. Take a proper break before the next one.');
     }
-  }, [seconds, running, quoteShown, sessionStarted]);
+  }, [seconds, running, quoteShown, sessionStarted, focusLength, streakChallenge]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -504,7 +531,6 @@ export default function Home() {
     setRunning(false);
     setMood('idle');
     setBubble('Paused. Take your time.');
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   };
 
   const quitFocus = () => {
@@ -512,7 +538,6 @@ export default function Home() {
     setSessionStarted(false);
     setSeconds(focusLength * 60);
     setQuoteShown(false);
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     setMood('sad');
     setBubble('Oh… leaving already? It’s okay. We can try again later.');
     setToast('Focus session ended early. No penalty.');
@@ -522,6 +547,11 @@ export default function Home() {
   const savePrayerTimes = (values) => {
     localStorage.setItem(PRAYER_KEY, JSON.stringify(values));
     setPrayers(values);
+    setTasks((old) => {
+      const nonPrayer = old.filter((task) => task.type !== 'prayer');
+      const prayerTasks = Object.entries(values).filter(([, time]) => time).map(([name, time]) => ({ time, title: `${name} prayer`, detail: 'Your manually entered reminder time', type: 'prayer', done: false }));
+      return [...nonPrayer, ...prayerTasks].sort((a, b) => a.time.localeCompare(b.time));
+    });
     setShowPrayerSetup(false);
     setToast('Prayer times saved on this device.');
   };
@@ -588,7 +618,7 @@ export default function Home() {
                   <div className="space-y-3">{tasks.slice(0, 3).map((task, index) => <div key={task.title} className="flex items-center gap-3 rounded-2xl border border-white/[.06] bg-white/[.025] p-3"><span className="w-12 text-xs font-bold tabular-nums text-cyan-200">{task.time}</span><span className={`flex size-9 items-center justify-center rounded-xl ${task.type === 'break' ? 'bg-violet-300/10 text-violet-200' : task.type === 'prayer' ? 'bg-emerald-300/10 text-emerald-200' : 'bg-cyan-300/10 text-cyan-200'}`}><ApperIcon name={task.type === 'break' ? 'Coffee' : task.type === 'prayer' ? 'MoonStar' : 'BookOpen'} size={17} /></span><div className="min-w-0 flex-1"><p className={`text-sm font-semibold ${task.done ? 'text-slate-500 line-through' : 'text-white'}`}>{task.title}</p><p className="text-xs text-slate-400">{task.detail}</p></div><button onClick={() => toggleTask(index)} aria-label={task.done ? 'Mark task incomplete' : 'Complete task'} className={`flex size-8 items-center justify-center rounded-full border ${task.done ? 'border-emerald-300/40 bg-emerald-300/10 text-emerald-200' : 'border-white/15 text-slate-500 hover:border-cyan-200 hover:text-cyan-100'}`}><ApperIcon name="Check" size={15} /></button></div>)}</div>
                 </div>
                 <div className="glass-panel rounded-[1.7rem] p-5 sm:p-6">
-                  <div className="mb-4 flex items-center justify-between"><div><p className="text-xs font-bold tracking-widest text-cyan-200">SALAH & ROUTINE</p><h2 className="mt-1 text-xl font-bold text-white">Prayer times</h2></div><span className="rounded-full bg-cyan-300/10 px-3 py-1 text-[10px] font-semibold text-cyan-100">{prayers ? 'Manual schedule' : 'Not set'}</span></div>
+                  <div className="mb-4 flex items-center justify-between"><div><p className="text-xs font-bold tracking-widest text-cyan-200">SALAH & ROUTINE</p><h2 className="mt-1 text-xl font-bold text-white">Prayer times</h2></div><span className="rounded-full bg-cyan-300/10 px-3 py-1 text-[10px] font-semibold text-cyan-100">{prayers && prayerNames.some((name) => prayers[name]) ? 'Manual schedule' : 'Not set'}</span></div>
                   {prayers && prayerNames.some((name) => prayers[name]) ? <div className="grid grid-cols-2 gap-2">{prayerNames.map((name) => <div key={name} className="rounded-xl border border-white/[.06] bg-white/[.025] p-3"><p className="text-xs text-slate-400">{name}</p><p className="mt-1 text-lg font-bold text-white tabular-nums">{prayers[name]}</p></div>)}</div> : <div className="rounded-2xl border border-dashed border-cyan-200/20 bg-cyan-200/[.035] p-5"><ApperIcon name="MoonStar" size={24} className="text-cyan-200" /><p className="mt-3 text-sm font-semibold text-white">Add your local prayer times</p><p className="mt-1 text-xs leading-5 text-slate-400">Set them manually for this prototype. Automatic calculation comes later.</p><Button onClick={() => setShowPrayerSetup(true)} variant="outline" className="mt-4 rounded-xl border-cyan-200/25 bg-cyan-200/5 text-cyan-100 hover:bg-cyan-200/10">Set prayer times</Button></div>}
                 </div>
               </section>
