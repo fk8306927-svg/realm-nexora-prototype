@@ -104,8 +104,8 @@ function Zuno({ mood = 'idle', compact = false, onClick }) {
       transition={{ duration: mood === 'sleeping' ? 4 : 2.8, repeat: Infinity, ease: 'easeInOut' }}
     >
       <img
-        src="https://d2ol7oe51mr4n9.cloudfront.net/user_3G03aXklsisIQBrOprFKBCH4tcd/a5543983-0dcd-41fa-90a6-9a5e74dbdb69.jpg"
-        alt="ZUNO, the fluffy white fox-cat companion wearing an embroidered prayer cap and navy crescent scarf"
+        src="https://d2ol7oe51mr4n9.cloudfront.net/user_3G03aXklsisIQBrOprFKBCH4tcd/612a8abf-d717-4e8a-8da2-b2533e44e2eb.png"
+        alt="ZUNO, the fluffy white fox-cat mascot with bright blue eyes, navy cap and scarf"
         className="zuno-reference-image"
         draggable="false"
       />
