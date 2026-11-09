@@ -109,7 +109,7 @@ function Zuno({ mood = 'idle', compact = false, onClick }) {
         className="zuno-reference-image"
         draggable="false"
       />
-      {mood === 'sleeping' && <motion.span className="zuno-zzz" animate={{ y: [0, -9, -16], x: [0, 3, 8], opacity: [0, 1, 0], scale: [.75, 1, 1.08] }} transition={{ duration: 2.8, repeat: Infinity, ease: 'easeOut' }}>Z z z</motion.span>}
+      {mood === 'sleeping' && <motion.svg className="zuno-sleep-eyelids" viewBox="0 0 100 100" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .35 }}><path d="M34 48 Q40 54 46 48 M54 48 Q60 54 66 48" fill="none" stroke="#26384C" strokeWidth="2.8" strokeLinecap="round" /><path d="M38 45 Q40 47 42 45 M58 45 Q60 47 62 45" fill="none" stroke="#D7A6A0" strokeWidth="1.5" strokeLinecap="round" /></motion.svg>}
     </motion.button>
   );
 }
@@ -524,14 +524,35 @@ export default function Home() {
     setBubble('Your plan is ready, ' + profile.name + '. Let’s take it one day at a time.');
   };
 
-  const startFocus = () => {
+  const startFocus = async () => {
     if (seconds === 0) setSeconds(focusLength * 60);
+    setActiveTab('Focus');
     setRunning(true);
     setSessionStarted(true);
     setMood('sleeping');
     setBubble('I’ll take a little nap while you focus.');
     setQuoteShown(false);
-    setActiveTab('Focus');
+    // Android Chrome generally permits orientation locking only after fullscreen starts.
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (error) {
+      // Keep the focus interface usable when fullscreen is unavailable.
+    }
+    try {
+      if (screen.orientation?.lock) await screen.orientation.lock('landscape');
+    } catch (error) {
+      // Some browsers and embedded previews do not expose orientation locking.
+    }
+  };
+
+  const exitFocusView = async () => {
+    setActiveTab('Overview');
+    try { screen.orientation?.unlock?.(); } catch (error) {}
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+    } catch (error) {}
   };
 
   const pauseFocus = () => {
@@ -757,7 +778,7 @@ export default function Home() {
               <div className="relative z-10 flex min-h-svh flex-col px-5 py-4 sm:px-8 sm:py-6">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3"><div className="brand-mark"><span>N</span></div><div><p className="text-xs font-black tracking-[.2em] text-white">NEXORA</p><p className="text-[10px] tracking-[.18em] text-cyan-200">DEEP FOCUS MODE</p></div></div>
-                  <button onClick={() => setActiveTab('Overview')} className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-200/40 hover:text-white"><ApperIcon name="Minimize2" size={14} /> Exit focus view</button>
+                  <button onClick={exitFocusView} className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-200/40 hover:text-white"><ApperIcon name="Minimize2" size={14} /> Exit focus view</button>
                 </div>
                 <div className="focus-layout mx-auto grid w-full max-w-6xl flex-1 items-center gap-5 py-5 lg:grid-cols-[.9fr_1.1fr] lg:gap-12">
                   <section className="flex flex-col items-center justify-center text-center">
