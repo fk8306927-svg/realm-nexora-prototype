@@ -135,11 +135,11 @@ function Onboarding({ onComplete }) {
     level: 'Class 11'
   });
   const steps = [
-    { title: 'A new teammate!', prompt: 'What should I call you?', hint: 'Use your preferred name.' },
-    { title: 'A little about you', prompt: 'Which age range are you in?', hint: 'This helps keep the experience age-appropriate.' },
-    { title: 'Your preference', prompt: 'Would you like to share your gender?', hint: 'Optional. You can skip this.' },
-    { title: 'Your mission', prompt: 'What are you preparing for?', hint: 'You can change this later.' },
-    { title: 'Your current stage', prompt: 'Where are you in your studies?', hint: 'We use this to suggest relevant chapters.' }
+    { title: 'Let’s get to know you', prompt: 'What should I call you?', dialogue: 'Hey! I’m ZUNO. I’ll help you organise your study life. First, what name should I use for you?', hint: 'Use your preferred name.' },
+    { title: 'A little about you', prompt: 'Which age range are you in?', dialogue: 'Nice to meet you, {name}! Which age range are you in? This helps me keep suggestions relevant.', hint: 'Choose an age range. You do not need to share your exact date of birth.' },
+    { title: 'Your preference', prompt: 'Would you like to share your gender?', dialogue: 'One optional detail: would you like to share your gender? You can skip this by choosing “Prefer not to say”.', hint: 'Optional. You can choose “Prefer not to say”.' },
+    { title: 'Your mission', prompt: 'What are you preparing for?', dialogue: 'What are you working towards? I’ll use this to prepare a relevant chapter list.', hint: 'You can change this later.' },
+    { title: 'Your current stage', prompt: 'Where are you in your studies?', dialogue: 'And what stage are you currently studying in? Then we can set up your chapter map.', hint: 'We use this to suggest relevant chapters.' }
   ];
   const update = (key, value) => setProfile((old) => ({ ...old, [key]: value }));
   const next = () => {
@@ -149,19 +149,32 @@ function Onboarding({ onComplete }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#071321]/95 p-4 backdrop-blur-xl">
-      <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="glass-panel my-auto w-full max-w-xl rounded-[2rem] p-6 sm:p-9">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#071321]/90 p-4 backdrop-blur-xl" role="dialog" aria-modal="true" aria-labelledby="zuno-onboarding-title">
+      <motion.div initial={{ opacity: 0, y: 28, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }} className="glass-panel my-auto w-full max-w-2xl rounded-[2rem] p-5 sm:p-8">
         <div className="mb-5 flex items-center justify-between">
-          <div className="brand-mark"><span>N</span></div>
-          <span className="text-xs font-semibold tracking-[.18em] text-cyan-200">NEXORA SETUP · {step + 1}/5</span>
-        </div>
-        <div className="mb-4 flex items-center gap-4">
-          <Zuno mood={step === 0 ? 'welcoming' : 'curious'} compact />
-          <div>
-            <p className="mb-1 text-sm text-cyan-200">ZUNO says</p>
-            <h2 className="text-xl font-bold text-white sm:text-2xl">{steps[step].title}</h2>
-            <p className="mt-1 text-sm text-slate-300">{steps[step].prompt}</p>
+          <div className="flex items-center gap-3">
+            <div className="brand-mark"><span>N</span></div>
+            <div>
+              <p className="text-sm font-bold tracking-wide text-white">Meet your study companion</p>
+              <p className="text-[11px] text-slate-400">A quick introduction before your dashboard</p>
+            </div>
           </div>
+          <span className="text-xs font-semibold tracking-[.12em] text-cyan-200">STEP {step + 1} / 5</span>
+        </div>
+        <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <motion.div className="h-full rounded-full bg-cyan-300" initial={false} animate={{ width: ((step + 1) / steps.length * 100) + '%' }} transition={{ duration: 0.3 }} />
+        </div>
+        <div className="mb-5 flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-5">
+          <Zuno mood={step === 0 ? 'welcoming' : 'curious'} compact />
+          <motion.div key={'dialogue-' + step} initial={{ opacity: 0, x: 10, y: 5 }} animate={{ opacity: 1, x: 0, y: 0 }} className="relative flex-1 rounded-2xl border border-cyan-200/20 bg-cyan-200/[.07] p-4 sm:p-5">
+            <span className="absolute -top-2 left-7 size-4 rotate-45 border-l border-t border-cyan-200/20 bg-[#123047] sm:left-[-9px] sm:top-7" />
+            <p className="text-[10px] font-bold tracking-[.2em] text-cyan-200">ZUNO SAYS</p>
+            <p className="mt-2 text-sm leading-6 text-slate-100">{steps[step].dialogue.replace('{name}', profile.name.trim() || 'there')}</p>
+          </motion.div>
+        </div>
+        <div className="mb-3">
+          <h2 id="zuno-onboarding-title" className="text-xl font-bold text-white sm:text-2xl">{steps[step].title}</h2>
+          <p className="mt-1 text-sm text-slate-300">{steps[step].prompt}</p>
         </div>
         <AnimatePresence mode="wait">
           <motion.div key={step} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="min-h-28">
@@ -184,7 +197,7 @@ function Onboarding({ onComplete }) {
         </AnimatePresence>
         <p className="mt-2 text-xs text-slate-400">{steps[step].hint}</p>
         <div className="mt-7 flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setStep((value) => Math.max(0, value - 1))} className="text-sm text-slate-400 hover:text-white">{step === 0 ? '' : 'Back'}</button>
+          <button type="button" onClick={() => setStep((value) => Math.max(0, value - 1))} disabled={step === 0} className="text-sm text-slate-400 transition-colors hover:text-white disabled:cursor-default disabled:opacity-0">Back</button>
           <Button onClick={next} disabled={step === 0 && !profile.name.trim()} className="rounded-xl bg-cyan-300 px-6 font-bold text-slate-950 hover:bg-cyan-200">
             {step === 4 ? 'Continue to chapter map' : 'Continue'} <ApperIcon name="ArrowRight" size={16} className="ml-2" />
           </Button>
