@@ -26,7 +26,7 @@ body { font-feature-settings: 'ss01' on; }
 .focus-session-layout { min-height:calc(100svh - 2.5rem); }
 .focus-session-mascot { gap:.75rem; }
 .focus-session-mascot .focus-mascot-stage { min-height:0; height:min(52vh,460px); }
-.focus-session-mascot .focus-mascot-stage .zuno-wrap { width:min(76vw,560px); height:auto; aspect-ratio:16/9; overflow:hidden; border-radius:22px; background:#fff; box-shadow:0 20px 65px rgba(0,0,0,.28),0 0 45px rgba(62,210,238,.12); }
+.focus-session-mascot .focus-mascot-stage .zuno-wrap { width:min(76vw,560px); height:auto; aspect-ratio:16/9; overflow:visible; border-radius:0; background:transparent; box-shadow:none; }
 .focus-session-mascot .zuno-reference-image { width:100%; height:100%; object-fit:contain; border-radius:22px; }
 .focus-message-bubble { position:relative; width:min(100%,390px); border:1px solid rgba(120,225,242,.24); border-radius:22px; background:linear-gradient(145deg,rgba(19,51,72,.94),rgba(10,29,47,.94)); padding:15px 20px; text-align:center; box-shadow:0 14px 40px rgba(0,0,0,.22); }
 .focus-message-bubble::before { content:''; position:absolute; top:-7px; left:calc(50% - 7px); width:13px; height:13px; transform:rotate(45deg); border-left:1px solid rgba(120,225,242,.24); border-top:1px solid rgba(120,225,242,.24); background:#133348; }
