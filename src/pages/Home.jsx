@@ -556,9 +556,10 @@ export default function Home() {
   };
 
   const pauseFocus = () => {
-    setRunning(false);
-    setMood('idle');
-    setBubble('Paused. Take your time.');
+    const nextRunning = !running;
+    setRunning(nextRunning);
+    setMood(nextRunning ? 'sleeping' : 'idle');
+    setBubble(nextRunning ? 'I’m going back to my nap. You focus on one thing at a time.' : 'Paused. Take your time — I’m awake.');
   };
 
   const quitFocus = () => {
@@ -566,10 +567,10 @@ export default function Home() {
     setSessionStarted(false);
     setSeconds(focusLength * 60);
     setQuoteShown(false);
-    setMood('sad');
-    setBubble('Oh… leaving already? It’s okay. We can try again later.');
-    setToast('Focus session ended early. No penalty.');
-    window.setTimeout(() => setMood('idle'), 4200);
+    setMood('idle');
+    setBubble('Focus session stopped. You can start another whenever you are ready.');
+    setToast('Focus session stopped.');
+    exitFocusView();
   };
 
   const savePrayerTimes = (values) => {
@@ -772,43 +773,51 @@ export default function Home() {
           )}
 
           {activeTab === 'Focus' && (
-            <motion.div key="focus" initial={{ opacity: 0, scale: .985 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .985 }} className="focus-workspace fixed inset-0 z-[70] overflow-y-auto bg-[#061321] text-white">
+            <motion.div key="focus" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="focus-workspace fixed inset-0 z-[70] overflow-hidden bg-[#061321] text-white">
               <div className="focus-ambient focus-ambient-one" />
               <div className="focus-ambient focus-ambient-two" />
-              <div className="relative z-10 flex min-h-svh flex-col px-5 py-4 sm:px-8 sm:py-6">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3"><div className="brand-mark"><span>N</span></div><div><p className="text-xs font-black tracking-[.2em] text-white">NEXORA</p><p className="text-[10px] tracking-[.18em] text-cyan-200">DEEP FOCUS MODE</p></div></div>
-                  <button onClick={exitFocusView} className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-200/40 hover:text-white"><ApperIcon name="Minimize2" size={14} /> Exit focus view</button>
+              {sessionStarted ? (
+                <div className="focus-session-screen relative z-10 flex min-h-svh w-full items-center justify-center px-5 py-5 sm:px-8">
+                  <div className="focus-session-layout mx-auto grid w-full max-w-6xl items-center justify-items-center gap-3 md:grid-cols-2 md:gap-10">
+                    <section className="focus-session-mascot flex w-full flex-col items-center justify-center">
+                      <div className="focus-mascot-stage relative flex w-full items-center justify-center">
+                        <div className="focus-mascot-glow" />
+                        <div className="focus-orbit focus-orbit-one" />
+                        <div className="focus-orbit focus-orbit-two" />
+                        <Zuno mood={running ? 'sleeping' : 'idle'} />
+                      </div>
+                      <div className="focus-message-bubble" role="status" aria-live="polite">
+                        <span className="focus-message-label">ZUNO</span>
+                        <p>{bubble}</p>
+                      </div>
+                    </section>
+                    <section className="focus-timer-panel flex w-full flex-col items-center justify-center text-center">
+                      <p className="text-xs font-bold tracking-[.28em] text-cyan-200">{running ? 'FOCUS IN PROGRESS' : 'SESSION PAUSED'}</p>
+                      <div className="focus-timer-digits mt-4 tabular-nums" aria-live="off">{remaining}</div>
+                      <div className="mt-8 flex items-center justify-center gap-3">
+                        <Button onClick={pauseFocus} variant="outline" className="min-w-36 rounded-2xl border-cyan-100/25 bg-white/[.06] px-7 py-6 text-base font-bold text-white hover:bg-white/10">
+                          <ApperIcon name={running ? 'Pause' : 'Play'} size={18} className="mr-2" /> {running ? 'Pause' : 'Resume'}
+                        </Button>
+                        <Button onClick={quitFocus} variant="outline" className="min-w-32 rounded-2xl border-rose-300/30 bg-rose-300/[.07] px-7 py-6 text-base font-bold text-rose-100 hover:bg-rose-300/15">
+                          <ApperIcon name="Square" size={16} className="mr-2" /> Stop
+                        </Button>
+                      </div>
+                    </section>
+                  </div>
                 </div>
-                <div className="focus-layout mx-auto grid w-full max-w-6xl flex-1 items-center gap-5 py-5 lg:grid-cols-[.9fr_1.1fr] lg:gap-12">
-                  <section className="flex flex-col items-center justify-center text-center">
-                    <div className="focus-mascot-stage relative flex w-full items-center justify-center">
-                      <div className="focus-mascot-glow" />
-                      <div className="focus-orbit focus-orbit-one" />
-                      <div className="focus-orbit focus-orbit-two" />
-                      <Zuno mood={running ? 'sleeping' : mood} />
-                    </div>
-                    <p className="mt-1 text-xs font-bold tracking-[.22em] text-cyan-200">{running ? 'ZUNO IS SLEEPING' : sessionStarted ? 'ZUNO IS RESTING' : 'ZUNO IS READY'}</p>
-                    <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">{running ? 'I’ll nap quietly while you give your attention to one thing.' : sessionStarted ? 'Your session is paused. Resume whenever you are ready.' : 'Set your timer, then let distractions wait.'}</p>
-                  </section>
-                  <section className="glass-panel relative overflow-hidden rounded-[2rem] p-5 text-center sm:p-8 lg:p-10">
-                    <div className="absolute -right-16 -top-20 size-64 rounded-full bg-cyan-300/[.07] blur-3xl" />
-                    <div className="relative"><p className="text-xs font-bold tracking-[.24em] text-cyan-200">POMODORO SESSION</p><h1 className="mt-3 text-2xl font-black text-white sm:text-3xl">One thing at a time.</h1><p className="mt-2 text-sm text-slate-400">{running ? 'Stay with the task in front of you.' : 'Choose a duration and begin when ready.'}</p></div>
-                    <div className="relative mx-auto mt-7 flex max-w-md items-center justify-center rounded-3xl border border-cyan-100/10 bg-[#071827]/75 px-4 py-7 sm:py-9">
-                      <div className="absolute inset-0 rounded-3xl bg-cyan-300/[.025]" />
-                      <span className="relative text-7xl font-black tracking-tight text-white tabular-nums sm:text-8xl">{remaining}</span>
-                    </div>
-                    <p className="relative mt-4 text-[10px] font-bold tracking-[.2em] text-slate-400">{running ? 'FOCUS TIMER RUNNING' : sessionStarted ? 'SESSION PAUSED' : 'READY TO FOCUS'}</p>
-                    {!sessionStarted && <div className="relative mt-6 flex justify-center gap-2">{[25, 40, 50].map((length) => <button key={length} onClick={() => { setFocusLength(length); setSeconds(length * 60); }} className={'rounded-full border px-5 py-2.5 text-xs font-bold transition ' + (focusLength === length ? 'border-cyan-200 bg-cyan-200/15 text-cyan-100' : 'border-white/10 bg-white/[.025] text-slate-400 hover:border-white/25')}>{length} min</button>)}</div>}
-                    <div className="relative mt-7 flex flex-wrap justify-center gap-3">
-                      {!running ? <Button onClick={startFocus} className="rounded-xl bg-cyan-300 px-8 py-6 font-bold text-slate-950 hover:bg-cyan-200"><ApperIcon name="Play" size={16} className="mr-2" /> {sessionStarted ? 'Resume focus' : 'Start focus'}</Button> : <Button onClick={pauseFocus} variant="outline" className="rounded-xl border-white/20 bg-white/[.05] px-8 py-6 text-white hover:bg-white/10"><ApperIcon name="Pause" size={16} className="mr-2" /> Pause</Button>}
-                      {sessionStarted && <Button onClick={quitFocus} variant="outline" className="rounded-xl border-rose-300/30 bg-rose-300/5 px-5 py-6 text-rose-100 hover:bg-rose-300/10"><ApperIcon name="Square" size={15} className="mr-2" /> End session</Button>}
-                    </div>
-                    {quoteShown && <div className="relative mt-6 rounded-2xl border border-cyan-200/20 bg-cyan-200/[.06] p-4 text-left"><p className="text-xs font-bold tracking-widest text-cyan-200">A MOMENT OF REMEMBRANCE</p><p className="mt-2 text-base font-semibold text-white">“My Lord, increase me in knowledge.”</p><p className="mt-1 text-xs text-slate-400">Quran 20:114 · Translation</p></div>}
-                  </section>
+              ) : (
+                <div className="relative z-10 flex min-h-svh flex-col items-center justify-center px-5 py-8 text-center">
+                  <div className="focus-mascot-stage relative flex w-full max-w-sm items-center justify-center">
+                    <div className="focus-mascot-glow" />
+                    <Zuno mood="idle" />
+                  </div>
+                  <h2 className="mt-3 text-2xl font-black text-white">Ready to focus?</h2>
+                  <p className="mt-2 text-sm text-slate-400">Choose a session length. Your menus disappear once the timer starts.</p>
+                  <div className="mt-6 flex justify-center gap-2">{[25, 40, 50].map((length) => <button key={length} onClick={() => { setFocusLength(length); setSeconds(length * 60); }} className={'rounded-full border px-5 py-2.5 text-xs font-bold transition ' + (focusLength === length ? 'border-cyan-200 bg-cyan-200/15 text-cyan-100' : 'border-white/10 bg-white/[.025] text-slate-400 hover:border-white/25')}>{length} min</button>)}</div>
+                  <Button onClick={startFocus} className="mt-6 rounded-xl bg-cyan-300 px-8 py-6 font-bold text-slate-950 hover:bg-cyan-200"><ApperIcon name="Play" size={16} className="mr-2" /> Start focus</Button>
+                  <button onClick={exitFocusView} className="mt-4 text-xs text-slate-500 hover:text-white">Back to dashboard</button>
                 </div>
-                <p className="relative z-10 pb-1 text-center text-[10px] text-slate-500">This web prototype cannot block other installed Android apps. Native app-blocking requires a later Android implementation.</p>
-              </div>
+              )}
             </motion.div>
           )}
 
