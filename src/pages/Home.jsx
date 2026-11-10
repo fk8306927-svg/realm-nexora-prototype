@@ -650,7 +650,7 @@ export default function Home() {
     <div className="min-h-svh overflow-hidden bg-[#081625] text-slate-100">
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
-      <header className="relative z-10 border-b border-white/[.07] bg-[#081625]/80 backdrop-blur-xl">
+      <header className={activeTab === 'Focus' ? 'hidden' : 'relative z-10 border-b border-white/[.07] bg-[#081625]/80 backdrop-blur-xl'}>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="brand-mark"><span>N</span></div>
@@ -852,7 +852,7 @@ export default function Home() {
         </AnimatePresence>
       </main>
 
-      <div className="fixed bottom-4 right-4 z-30 flex items-end gap-2 sm:bottom-6 sm:right-7">
+      <div className={activeTab === 'Focus' ? 'hidden' : 'fixed bottom-4 right-4 z-30 flex items-end gap-2 sm:bottom-6 sm:right-7'}>
         <AnimatePresence>
           {showZunoPanel && (
             <motion.div initial={{ opacity: 0, scale: .9, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .9 }} className="glass-panel mb-2 max-w-[230px] rounded-2xl p-4 shadow-2xl">
@@ -864,8 +864,8 @@ export default function Home() {
         <div className="relative"><Zuno mood={mood} compact onClick={handleZunoClick} /><span className="absolute -right-1 bottom-1 size-3 rounded-full border-2 border-[#081625] bg-emerald-400" /></div>
       </div>
 
-      <AnimatePresence>{toast && <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-xl border border-cyan-200/20 bg-[#10263B] px-5 py-3 text-sm text-cyan-50 shadow-2xl">{toast}</motion.div>}</AnimatePresence>
-      {showPrayerSetup && <PrayerSetup initial={prayers} onSave={savePrayerTimes} onClose={() => setShowPrayerSetup(false)} />}
+      <AnimatePresence>{toast && activeTab !== 'Focus' && <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-xl border border-cyan-200/20 bg-[#10263B] px-5 py-3 text-sm text-cyan-50 shadow-2xl">{toast}</motion.div>}</AnimatePresence>
+      {showPrayerSetup && activeTab !== 'Focus' && <PrayerSetup initial={prayers} onSave={savePrayerTimes} onClose={() => setShowPrayerSetup(false)} />}
       {showTaskEditor && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"><div className="glass-panel w-full max-w-lg rounded-3xl p-6"><div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-bold tracking-widest text-cyan-200">YOUR SCHEDULE</p><h3 className="mt-1 text-xl font-bold text-white">{editingTaskIndex === null ? 'Add an activity' : 'Edit activity'}</h3></div><button onClick={() => setShowTaskEditor(false)} aria-label="Close editor"><ApperIcon name="X" /></button></div><div className="grid gap-3 sm:grid-cols-2"><label className="text-sm text-slate-300">Time<input type="time" value={draftTask.time} onChange={(event) => setDraftTask((old) => ({ ...old, time: event.target.value }))} className="nexora-input mt-1" /></label><label className="text-sm text-slate-300">Activity type<select value={draftTask.type} onChange={(event) => setDraftTask((old) => ({ ...old, type: event.target.value }))} className="nexora-input mt-1"><option value="study">Study</option><option value="break">Break</option><option value="school">School / Coaching</option><option value="meal">Meal</option><option value="rest">Rest</option><option value="other">Other</option></select></label></div><label className="mt-3 block text-sm text-slate-300">Activity name<input value={draftTask.title} onChange={(event) => setDraftTask((old) => ({ ...old, title: event.target.value }))} placeholder="e.g. Physics numericals" maxLength={70} className="nexora-input mt-1" /></label><label className="mt-3 block text-sm text-slate-300">Notes / duration<input value={draftTask.detail} onChange={(event) => setDraftTask((old) => ({ ...old, detail: event.target.value }))} placeholder="e.g. 45 minutes" maxLength={90} className="nexora-input mt-1" /></label><div className="mt-5 flex justify-end gap-2"><Button onClick={() => setShowTaskEditor(false)} variant="outline" className="rounded-xl border-white/15 text-slate-200">Cancel</Button><Button onClick={saveTask} disabled={!draftTask.title.trim()} className="rounded-xl bg-cyan-300 font-bold text-slate-950 hover:bg-cyan-200">Save activity</Button></div></div></div>}
       <footer className="relative z-10 border-t border-white/[.06] px-4 py-5 text-center text-[11px] text-slate-500">NEXORA prototype · Sample data · Your progress stays on this device</footer>
     </div>
